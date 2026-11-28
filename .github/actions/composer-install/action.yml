@@ -1,0 +1,33 @@
+name: 'Install Composer dependencies'
+description: 'Sets up PHP, restores the Composer download cache and installs the dependencies. There is no composer.lock, so every run resolves the newest versions for the given PHP version.'
+inputs:
+  php-version:
+    description: 'PHP version to set up'
+    required: true
+  coverage:
+    description: 'Coverage driver for setup-php (none, xdebug, pcov)'
+    required: false
+    default: 'none'
+runs:
+  using: 'composite'
+  steps:
+    - uses: shivammathur/setup-php@2.40.0
+      with:
+        php-version: ${{ inputs.php-version }}
+        coverage: ${{ inputs.coverage }}
+        tools: composer:v2
+
+    - id: composer-cache
+      shell: bash
+      run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/cache@v6
+      with:
+        path: ${{ steps.composer-cache.outputs.dir }}
+        key: ${{ runner.os }}-php${{ inputs.php-version }}-composer-${{ hashFiles('composer.json') }}
+        restore-keys: |
+          ${{ runner.os }}-php${{ inputs.php-version }}-composer-
+
+    - name: Install dependencies
+      shell: bash
+      run: composer install --prefer-dist --no-progress --no-interaction
