@@ -14,6 +14,7 @@
         "magento/framework": "~103.0.5",
         "magento/module-backend": "~102.0.5",
         "magento/module-config": "~101.2.5",
+        "magento/module-cron": "~100.4.5",
         "magento/module-ui": "~101.2.5",
         "php-amqplib/php-amqplib": "^v3.2.0",
         "magento/framework-amqp": "~100.4.3"

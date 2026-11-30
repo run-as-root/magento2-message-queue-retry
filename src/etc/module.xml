@@ -4,6 +4,7 @@
     <module name="RunAsRoot_MessageQueueRetry">
         <sequence>
             <module name="Magento_Config"/>
+            <module name="Magento_Cron"/>
             <module name="Magento_Backend"/>
             <module name="Magento_Ui"/>
         </sequence>
