@@ -23,7 +23,7 @@ class QueueErrorMessage extends AbstractModel implements QueueErrorMessageInterf
 
     public function getMessageBody(): string
     {
-        return $this->getData(self::MESSAGE_BODY);
+        return (string)$this->getData(self::MESSAGE_BODY);
     }
 
     public function setMessageBody(string $value): void
@@ -33,7 +33,7 @@ class QueueErrorMessage extends AbstractModel implements QueueErrorMessageInterf
 
     public function getFailureDescription(): string
     {
-        return $this->getData(self::FAILURE_DESCRIPTION);
+        return (string)$this->getData(self::FAILURE_DESCRIPTION);
     }
 
     public function setFailureDescription(string $value): void
@@ -53,7 +53,7 @@ class QueueErrorMessage extends AbstractModel implements QueueErrorMessageInterf
 
     public function getTotalRetries(): int
     {
-        return $this->getData(self::TOTAL_RETRIES);
+        return (int)$this->getData(self::TOTAL_RETRIES);
     }
 
     public function setTotalRetries(int $value): void

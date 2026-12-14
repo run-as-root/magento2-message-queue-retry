@@ -64,7 +64,11 @@ final class ActionsTest extends TestCase
 
         $result = $this->sut->prepareDataSource($dataSource);
 
-        $requeueLabel = __('Requeue it');
+        $requeueLabel = __('Requeue');
+        $confirm = [
+            'title' => __('Requeue message'),
+            'message' => __('Send this message back to its queue?'),
+        ];
         $downloadLabel = __('Download');
 
         $expected = [
@@ -77,6 +81,8 @@ final class ActionsTest extends TestCase
                             'requeue' => [
                                 'href' => $requeueUrlOne,
                                 'label' => $requeueLabel,
+                                'post' => true,
+                                'confirm' => $confirm,
                                 'hidden' => false,
                             ],
                             'download' => [
@@ -93,6 +99,8 @@ final class ActionsTest extends TestCase
                             'requeue' => [
                                 'href' => $requeueUrlTwo,
                                 'label' => $requeueLabel,
+                                'post' => true,
+                                'confirm' => $confirm,
                                 'hidden' => false,
                             ],
                             'download' => [

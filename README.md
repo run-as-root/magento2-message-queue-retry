@@ -1,147 +1,69 @@
-![Magento 2](https://img.shields.io/badge/Magento-2.5.*-orange)
-![PHP](https://img.shields.io/badge/php-8.1-blue)
-![packagist](https://img.shields.io/badge/packagist-f28d1a)
-![build](https://github.com/run-as-root/magento2-message-queue-retry/actions/workflows/test_extension.yml/badge.svg)
+# Message Queue Retry for Magento 2
 
-# run-as-root/magento2-message-queue-retry
+<p>
+  <picture>
+    <source media="(prefers-reduced-motion: no-preference)" srcset="docs/images/queue-retry-hero.svg">
+    <img src="docs/images/queue-retry-hero.png" alt="Three envelopes show a failed delivery, a timed delay and a successful retry on a conveyor" width="1280">
+  </picture>
+</p>
 
-It gives the possibility to process the same queue message more than once,
-utilizing The RabbitMQ's [dead letter exchange](https://www.rabbitmq.com/dlx.html)  feature.
+[![Test Extension](https://github.com/run-as-root/magento2-message-queue-retry/actions/workflows/test_extension.yml/badge.svg?branch=develop)](https://github.com/run-as-root/magento2-message-queue-retry/actions/workflows/test_extension.yml)
+[![Packagist](https://img.shields.io/packagist/v/run-as-root/magento2-message-queue-retry?label=Packagist)](https://packagist.org/packages/run-as-root/magento2-message-queue-retry)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENCE)
 
-## Table of Contents
-- [Prerequisites](#prerequisites)
-- [Installation](#installation)
-- [Features](#features)
-- [How it works](#how-it-works)
-- [Configuration](#configuration)
-- [Skipping the retry](#skipping-the-retry)
-- [Exploring a real scenario](#exploring-a-real-scenario)
-- [License](#licence)
+Retry failed RabbitMQ messages after a delay. Set a limit for each Magento topic. When a message runs out of retries, the module saves its original body and the last error so you can inspect it in the Admin and requeue it after fixing the cause.
 
----
+[Install](#installation) · [Configure a topic](#configure-a-topic) · [Recover messages](#recover-failed-messages) · [Troubleshooting](#troubleshooting) · [Contribute](#contributing)
 
-## Prerequisites
+## How retries work
 
-- Magento 2.4.5 or higher
-- PHP 8.1 or higher
-- RabbitMQ
+Suppose an ERP is offline when Magento tries to export an order. With a five-minute delay and `retryLimit="3"`, the consumer gets **one initial attempt and three retries**.
 
-To be able to use this module, you have to manually configure the dead letter exchange(s) for the queue(s) you want to enable the retry mechanismm through the `queue_topology.xml` file.
-An example will be given in the [Configuration](#configuration) section.
+1. On failure, Magento rejects the message. RabbitMQ routes it to a delay queue through a [dead-letter exchange](https://www.rabbitmq.com/docs/dlx).
+2. When the message expires in the delay queue, RabbitMQ routes it back to the original queue. A successful delivery ends the cycle.
+3. If the third retry also fails, the module saves the message in `run_as_root_queue_error_message` and acknowledges the delivery. RabbitMQ stops retrying it.
 
-Other requisite is that your exchanges have to have a relation from one exchange to only one topic and queue,
-
-For example:
-
-![topology](docs/queue-requirement.png)
+See the [message flow](docs/flow.png) or read the [order export walkthrough](https://dev.to/run_as_root/preventing-transaction-loss-unleashing-the-power-of-resilient-transactions-with-rabbitmq-dead-letter-exchanges-in-magento-2-8h0).
 
 ## Installation
 
-To install the module via composer:
-```bash
+Use PHP 8.1+ with a compatible Magento Open Source 2.4.5+ or Mage-OS installation. You need RabbitMQ, an asynchronous consumer on the `amqp` connection and Magento cron for cleanup. The MySQL queue adapter is unsupported.
+
+```sh
 composer require run-as-root/magento2-message-queue-retry
-```
-
-To enable the module:
-```bash
 bin/magento module:enable RunAsRoot_MessageQueueRetry
+bin/magento setup:upgrade
 ```
 
----
+**Upgrading from 3.0.3 or earlier** — the skip marker now applies only to enabled AMQP topics with a retry limit. Custom Admin integrations must use POST with a form key for requeue and bulk actions. Download remains available via GET.
 
-## Features
+## Configure a topic
 
-- Toggle activation
-- Configure the retry limit for a queue
-- Admin grid to manage the messages with the retry limit reached
-    - Requeue the failed messages to their origin queue
-    - Delete the message
-    - Download the message body
+This example adds retries to an existing `erp_order_export` consumer. Use a [dedicated exchange, topic and queue](docs/queue-requirement.png) for each retry path. A shared exchange with multiple consumers, such as the default `magento` exchange, falls outside this setup.
 
----
-## How it works
+> [!WARNING]
+> RabbitMQ keeps routing messages even when the module is disabled. Without both a positive retry limit and **Enable delay queue** set to **Yes**, a failing message can loop indefinitely. Pause the affected consumers until setup is complete.
 
-The default Magento's consumer behavior is to reject the message when an exception is thrown during the consumer's execution.
-If you use a standard configuration for the queue (without a dead-letter exchange), the message will be discarded and not processed again.
+### 1. Set the retry limit
 
-This behavior will change a bit with this module. It will introduce an extra step that will check if the message has reached your retry limit,
-if so, it will be discarded from RabbitMQ and sent to the `run_as_root_queue_error_message` Mysql table and stay there until manual management through the admin panel.
-
-If the message has not reached the retry limit, it will be rejected, and RabbitMQ will send it to the dead letter exchange. The message will be routed automatically to the "delay" queue and stay there until de TTL time is reached.
-After the TTL time is reached, the message will be returned to its original queue.
-
-The diagram below illustrates both approaches:
-
-![img.png](docs/flow.png)
-
-In the admin panel a new grid will be available to manage the messages that have reached the retry limit:
-
-Path: RunAsRoot > Manage Messages
-
-![img.png](docs/messages-grid.png)
-
-The grid colums:
-
-- **Topic name**: The name of the topic that the message belongs to
-- **Total retries**: The total number of times the message has been processed
-- **Failure Description**: The exception message that was thrown during the processing of the message
-- **Message Body**: The original message body, it can be downloaded as a file and it is in JSON format.
-
-The grid actions:
-
-- **Requeue**: It will send the message to the original queue
-- **Download**: It will download the message body content as a JSON file
-
-The grid also has a mass action to delete or requeue the selected messages.
-
-Is possible to configure the ACL for each action in the grid and the module configuration:
-
-![img.png](docs/acl.png)
-
----
-
-### Configuration
-
-Two steps are necessary to configure the retry for a queue:
-1. Configure the dead letter exchange
-1. Declare the retry limit xml configuration
-1. Enable the message queue retry admin configuration 
-
-#### 1. Configuring the dead letter exchange
-
-Let's imagine a scenario that the `erp_order_export` queue already exists in your project and to simplify the example the topic name, exchange name and queue name are the same: `erp_order_export`.
-
-We need to change these two files in order to declare and configure the delay queue:
-- `communication.xml`
-- `queue_topology.xml`
-
-**The current queue configuration are like this**:
-
-`etc/communication.xml`:
+In the module that owns the consumer, add `etc/queue_retry.xml`. Set `retryLimit` to a positive integer on the **original topic**. You can list several topics in one file.
 
 ```xml
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:noNamespaceSchemaLocation="urn:magento:framework:Communication/etc/communication.xsd">
-    <topic name="erp_order_export" request="string"/>
+        xsi:noNamespaceSchemaLocation="urn:RunAsRoot:module:RunAsRoot_MessageQueueRetry:/etc/queue_retry.xsd">
+    <topic name="erp_order_export" retryLimit="3"/>
 </config>
 ```
 
-`etc/queue_topology.xml`:
+### 2. Route rejected messages through the delay queue
 
-```xml
-<?xml version="1.0"?>
-<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:noNamespaceSchemaLocation="urn:magento:framework-message-queue:etc/topology.xsd">
-    <exchange name="erp_order_export" connection="amqp" type="topic">
-        <binding id="erp_order_export" topic="erp_order_export" destinationType="queue" destination="erp_order_export"/>
-    </exchange>
-</config>
-```
+Merge these entries into the same module's [message queue configuration](https://developer.adobe.com/commerce/php/development/components/message-queues/configuration/). Keep the original consumer and its request type. The delay queue has **no consumer**.
 
-**You have to change it to**:
+<details>
+<summary>Show the topic, publisher and topology XML</summary>
 
-`etc/communication.xml`:
+In `etc/communication.xml`, declare both topics.
 
 ```xml
 <?xml version="1.0"?>
@@ -152,22 +74,36 @@ We need to change these two files in order to declare and configure the delay qu
 </config>
 ```
 
-`etc/queue_topology.xml`:
+In `etc/queue_publisher.xml`, point the publisher at the original exchange. The Admin uses this mapping when you requeue a message.
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework-message-queue:etc/publisher.xsd">
+    <publisher topic="erp_order_export">
+        <connection name="amqp" exchange="erp_order_export"/>
+    </publisher>
+</config>
+```
+
+In `etc/queue_topology.xml`, route rejections to the delay queue and expired messages back to the original queue. The `x-message-ttl` value is in milliseconds. Here `300000` means five minutes.
+
 ```xml
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework-message-queue:etc/topology.xsd">
     <exchange name="erp_order_export" connection="amqp" type="topic">
-        <binding id="erp_order_export" topic="erp_order_export" destinationType="queue" destination="erp_order_export">
+        <binding id="erp_order_export" topic="erp_order_export"
+                 destinationType="queue" destination="erp_order_export">
             <arguments>
                 <argument name="x-dead-letter-exchange" xsi:type="string">erp_order_export_delay</argument>
                 <argument name="x-dead-letter-routing-key" xsi:type="string">erp_order_export_delay</argument>
             </arguments>
         </binding>
     </exchange>
-    <!--  Delay queue  -->
     <exchange name="erp_order_export_delay" connection="amqp" type="topic">
-        <binding id="erp_order_export_delay" topic="erp_order_export_delay" destinationType="queue" destination="erp_order_export_delay">
+        <binding id="erp_order_export_delay" topic="erp_order_export_delay"
+                 destinationType="queue" destination="erp_order_export_delay">
             <arguments>
                 <argument name="x-dead-letter-exchange" xsi:type="string">erp_order_export</argument>
                 <argument name="x-dead-letter-routing-key" xsi:type="string">erp_order_export</argument>
@@ -178,57 +114,72 @@ We need to change these two files in order to declare and configure the delay qu
 </config>
 ```
 
-In the `erp_order_export` exchange binding, we added the `x-dead-letter-exchange` and `x-dead-letter-routing-key` arguments, this will route the message to the `erp_order_export_delay` exchange when the message is rejected.
+</details>
 
-We added the `erp_order_export_delay` exchange and binding, it points to the original exchange (`erp_order_export`). the `x-message-ttl` argument will configure the period that the message will stay in the `erp_order_export_delay` queue, in this example for 5 minutes (300000ms).  When the lifetime expires (TTL), RabbitMQ will send the message to `erp_order_export` automatically.
+**Existing queues** need a migration plan. RabbitMQ [rejects declarations with incompatible arguments](https://www.rabbitmq.com/docs/queues#property-equivalence). Drain or migrate pending deliveries before replacing a queue. Never delete a populated queue to apply these settings.
 
-The `erp_order_export_delay` queue does not have a consumer, it will be used only to hold(delay) messages according with the period defined in the `x-message-ttl` argument.
+### 3. Deploy and enable retries
 
-#### 2. Declaring the retry limit xml configuration
+Run `bin/magento setup:upgrade` after adding the XML. In **Stores → Configuration → Run As Root → Message Queue Retry**, choose **Default Config**, set **Enable delay queue** to **Yes** and save. Run `bin/magento cache:clean config` and restart the affected consumers.
 
-Create the `Vendor_ModuleName/etc/queue_retry.xml` file with the content:
+**Days to keep failed messages** defaults to 30. The `run_as_root_clean_old_queue_error_messages` job runs daily at 02:00 in the default cron group. It deletes older saved messages even when retries are disabled.
 
-```xml
-<?xml version="1.0"?>
-<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:noNamespaceSchemaLocation="urn:RunAsRoot:module:RunAsRoot_MessageQueueRetry:/etc/queue_retry.xsd">
-    <topic name="erp_order_export" retryLimit="3"/>
-</config>
+![Message Queue Retry enabled with 30 days of retention, 1440 × 800](docs/module-configuration.png)
+
+### Skip a retry
+
+For a permanent failure, include the exact marker `MESSAGE_QUEUE_SKIP_RETRY` in the exception message. On an enabled topic with a retry limit, this **acknowledges the message immediately and saves no copy**, even on the first attempt. Only use it when discarding the message is safe.
+
+## Recover failed messages
+
+Open **run-as-root → Manage queue error messages**. Filter by topic, failure description or date. **Total Retries** excludes the initial delivery. The grid previews the first 100 characters of the body.
+
+![Queue Error Messages with six failures and the Requeue and Download actions, 1440 × 800](docs/messages-grid.png)
+
+- **Download** saves the full original JSON body.
+- **Requeue** publishes the original body to the topic with a new message ID and a fresh retry count. It removes the saved row after the publish call returns. Check for partial work in the downstream system before replaying an order.
+- **Actions → Requeue** and **Actions → Delete** apply to the selected rows. Deletion is permanent.
+
+<details>
+<summary>See the requeue confirmation and the result of a bulk requeue</summary>
+
+![Single-message confirmation, 1440 × 800](docs/images/admin-requeue.png)
+![Two selected messages requeued, leaving four failures, 1280 × 800](docs/images/admin-requeued.png)
+
+</details>
+
+The screenshots use synthetic data on Magento Open Source 2.4.9. Restrict [Admin role permissions](docs/acl.png) to the people who need access to message bodies and recovery actions.
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| The message returns indefinitely | Check the global enable flag and the exact topic name in `queue_retry.xml`. Refresh the config cache and restart long-running consumers. |
+| A rejected message never returns | Check the two exchanges, bindings, routing keys and delay queue TTL in RabbitMQ. Confirm that only the original queue has a consumer. |
+| The topology installer reports `PRECONDITION_FAILED` | Compare the existing queue arguments with the XML before deploying a change. See [issue #42](https://github.com/run-as-root/magento2-message-queue-retry/issues/42). |
+| Requeue fails | Check the topic's `amqp` publisher and exchange, then verify the consumer is running. |
+
+## Contributing
+
+Run the module checks from this checkout.
+
+```sh
+composer install
+composer test
+composer phpstan
+composer sniffer
+composer mess-detector
+composer sniffer:php8.1
 ```
 
-#### 3. Enabling the message queue retry admin configuration
+[CI](.github/workflows/test_extension.yml) runs unit and static checks on PHP 8.2–8.5. [Graycore Check Extension](https://github.com/graycoreio/github-actions-magento2) compiles the module and runs the [Magento integration test](Test/Integration) on supported Magento versions. The test uses Magento's AMQP queue with a simulated channel and a real test database.
 
-Now you have to toggle the activation for the retry queue module:
+To run it locally, install the module in a Magento checkout configured for integration tests with a dedicated test database. From `dev/tests/integration`, run
 
-System > Configuration > RUN-AS-ROOT > Message Queue Retry
-
-![img.png](docs/module-configuration.png)
-
-**Note:** The configuration `Total of days to keep the messages` is the period that the messages will stay in the database. After this period, the messages will be deleted automatically by a Cron job.
-
-The `run_as_root_clean_old_queue_error_messages` cron job is scheduled to run every day at 02:00 AM.
-
----
-
-### Skipping the retry
-
-In case you have a queue configured for retry but there is some scenario that doesn't need the message to be processed again, just add concatenate the `MESSAGE_QUEUE_SKIP_RETRY` string in the exception message. With it the message will not enter in the retry loop.
-
----
-
-**Important note:** Make sure to configure the retry limit of your queue with the `queue_retry.xml` file and enable the message queue retry configuration.
-If you configure the dead letter exchange and do not do the steps mentioned, the message will be in a retry loop. In other words, it will execute until the consumer processes the message without throwing an exception.
-This is the default behavior for the RabbitMQ dead letter exchange and will work this way even if this module is not installed.
-
-For more information of how to configure message queues in Magento 2, you can take a look [here](https://developer.adobe.com/commerce/php/development/components/message-queues/configuration/).
-
----
-
-## Exploring a real scenario
-
-If you want to know more about this module and explore a real scenario with it, please, take a look at the [blog post](https://dev.to/run_as_root/preventing-transaction-loss-unleashing-the-power-of-resilient-transactions-with-rabbitmq-dead-letter-exchanges-in-magento-2-8h0) we wrote about it.
-
----
+```sh
+../../../vendor/bin/phpunit -c phpunit.xml.dist ../../../vendor/run-as-root/magento2-message-queue-retry/Test/Integration
+```
 
 ## License
-[MIT](https://opensource.org/licenses/MIT)
+
+[MIT](LICENCE)

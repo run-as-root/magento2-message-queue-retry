@@ -6,11 +6,12 @@ namespace RunAsRoot\MessageQueueRetry\Controller\Adminhtml\Message;
 
 use Magento\Backend\App\Action;
 use Magento\Backend\App\Action\Context;
+use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\Controller\Result\Redirect;
 use Magento\Framework\Controller\Result\RedirectFactory;
 use RunAsRoot\MessageQueueRetry\Service\PublishMessageToQueueService;
 
-class Requeue extends Action
+class Requeue extends Action implements HttpPostActionInterface
 {
     public const ADMIN_RESOURCE = 'RunAsRoot_MessageQueueRetry::requeue';
 

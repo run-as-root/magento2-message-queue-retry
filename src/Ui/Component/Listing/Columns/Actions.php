@@ -26,7 +26,12 @@ class Actions extends Column
                     'message_queue_retry/message/requeue',
                     ['message_id' => $item['entity_id']]
                 ),
-                'label' => __('Requeue it'),
+                'label' => __('Requeue'),
+                'post' => true,
+                'confirm' => [
+                    'title' => __('Requeue message'),
+                    'message' => __('Send this message back to its queue?'),
+                ],
                 'hidden' => false,
             ];
             $item[$this->getData('name')]['download'] = [

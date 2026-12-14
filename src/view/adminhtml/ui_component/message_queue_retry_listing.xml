@@ -57,8 +57,8 @@
             <action name="requeue">
                 <settings>
                     <confirm>
-                        <message translate="true">Are you sure to sent the selected items to the queues?</message>
-                        <title translate="true">Requeue items</title>
+                        <message translate="true">Send the selected messages back to their queues?</message>
+                        <title translate="true">Requeue messages</title>
                     </confirm>
                     <type>requeue</type>
                     <url path="message_queue_retry/message/massRequeue"/>
@@ -68,8 +68,8 @@
             <action name="delete">
                 <settings>
                     <confirm>
-                        <message translate="true">Are you sure to delete the selected items?</message>
-                        <title translate="true">Delete items</title>
+                        <message translate="true">Permanently delete the selected messages?</message>
+                        <title translate="true">Delete messages</title>
                     </confirm>
                     <url path="message_queue_retry/message/massDelete"/>
                     <type>delete</type>
