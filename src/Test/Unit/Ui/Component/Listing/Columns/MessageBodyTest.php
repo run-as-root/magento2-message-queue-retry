@@ -6,7 +6,6 @@ use Magento\Framework\View\Element\UiComponent\ContextInterface;
 use Magento\Framework\View\Element\UiComponentFactory;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
-use RunAsRoot\MessageQueueRetry\Ui\Component\Listing\Columns\Actions;
 use RunAsRoot\MessageQueueRetry\Ui\Component\Listing\Columns\MessageBody;
 
 final class MessageBodyTest extends TestCase
@@ -67,6 +66,17 @@ final class MessageBodyTest extends TestCase
         ];
 
         $this->assertEquals($expected, $result);
+    }
+
+    public function testPreviewKeepsUtf8CharactersAndExactLengthBodiesIntact(): void
+    {
+        $prefix = str_repeat('a', 99) . 'ü';
+        $result = $this->sut->prepareDataSource(['data' => ['items' => [
+            ['message_body' => $prefix],
+            ['message_body' => $prefix . 'brigens'],
+        ]]]);
+
+        self::assertSame([$prefix, $prefix . '...'], array_column($result['data']['items'], 'message_body'));
     }
 
     private function getMessageBody(): string

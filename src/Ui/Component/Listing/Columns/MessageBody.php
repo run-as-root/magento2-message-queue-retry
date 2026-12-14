@@ -8,24 +8,26 @@ use Magento\Ui\Component\Listing\Columns\Column;
 
 class MessageBody extends Column
 {
+    private const PREVIEW_LENGTH = 100;
+
     /**
      * @param array<string, mixed> $dataSource
      * @return array<string, mixed>
      */
     public function prepareDataSource(array $dataSource): array
     {
-        if (isset($dataSource['data']['items'])) {
-            foreach ($dataSource['data']['items'] as &$item) {
-                if (!isset($item['message_body']) || !$item['message_body']) {
-                    continue;
-                }
+        if (empty($dataSource['data']['items'])) {
+            return $dataSource;
+        }
 
-                if (mb_strlen($item['message_body']) < 100) {
-                    continue;
-                }
+        foreach ($dataSource['data']['items'] as &$item) {
+            $body = $item['message_body'] ?? '';
 
-                $item['message_body'] = substr($item['message_body'], 0, 100) . '...';
+            if (mb_strlen($body, 'UTF-8') <= self::PREVIEW_LENGTH) {
+                continue;
             }
+
+            $item['message_body'] = mb_substr($body, 0, self::PREVIEW_LENGTH, 'UTF-8') . '...';
         }
 
         return $dataSource;
