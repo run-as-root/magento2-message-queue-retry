@@ -23,13 +23,12 @@ class MessageQueueRetryConfig
 
     public function getTotalDaysToKeepMessages(): int
     {
-        /** @var string $configValue */
-        $configValue = $this->scopeConfig->getValue(self::XML_PATH_TOTAL_DAYS_TO_KEEP_MESSAGES);
+        $days = filter_var(
+            $this->scopeConfig->getValue(self::XML_PATH_TOTAL_DAYS_TO_KEEP_MESSAGES),
+            FILTER_VALIDATE_INT,
+            [ 'options' => [ 'min_range' => 1 ] ]
+        );
 
-        if (!$configValue) {
-            return self::DEFAULT_TOTAL_DAYS_TO_KEEP_MESSAGES;
-        }
-
-        return (int)$configValue;
+        return $days === false ? self::DEFAULT_TOTAL_DAYS_TO_KEEP_MESSAGES : $days;
     }
 }

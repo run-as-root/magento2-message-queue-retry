@@ -11,9 +11,9 @@ Messages,Messages
 "Message Queue Retry","Message Queue Retry"
 General,General
 "Enable delay queue","Enable delay queue"
-"If disabled the queue messages will not be sent to the failed queue messaged grid and the
-                         default Magento behavior will run instead.","If disabled the queue messages will not be sent to the failed queue messaged grid and the
-                                                                                              default Magento behavior will run instead."
+"Turning this off leaves RabbitMQ retries running without a limit.","Turning this off leaves RabbitMQ retries running without a limit."
+"Days to keep failed messages","Days to keep failed messages"
+"Daily cleanup removes older messages. The default is 30 days.","Daily cleanup removes older messages. The default is 30 days."
 "Delay queues","Delay queues"
 "Please, provide the topic name of the queue that is within the communication.xml file.
                          After the retry limit is reached the message will be sent to the failed messages grid.","Please, provide the topic name of the queue that is within the communication.xml file.

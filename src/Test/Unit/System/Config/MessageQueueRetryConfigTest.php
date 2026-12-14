@@ -24,4 +24,23 @@ final class MessageQueueRetryConfigTest extends TestCase
         $this->scopeConfigMock->expects($this->once())->method('isSetFlag')->with($configPath)->willReturn(true);
         $this->assertTrue($this->sut->isDelayQueueEnabled());
     }
+
+    /**
+     * @dataProvider retentionValues
+     */
+    public function testRetentionMustBeAPositiveInteger(?string $value, int $expected): void
+    {
+        $this->scopeConfigMock->expects($this->once())->method('getValue')
+            ->with('message_queue_retry/general/total_days_to_keep_messages')->willReturn($value);
+
+        self::assertSame($expected, $this->sut->getTotalDaysToKeepMessages());
+    }
+
+    public static function retentionValues(): array
+    {
+        return [
+            ['1', 1], ['90', 90], [null, 30], ['', 30], ['0', 30],
+            ['-1', 30], ['invalid', 30], ['1.5', 30], ['3 days', 30],
+        ];
+    }
 }

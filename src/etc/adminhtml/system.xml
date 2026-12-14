@@ -17,17 +17,12 @@
                        showInWebsite="0" showInStore="0" canRestore="1">
                     <label>Enable delay queue</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
-                    <comment>
-                        If disabled the queue messages will not be sent to the failed queue messaged grid and the
-                        default Magento behavior will run instead.
-                    </comment>
+                    <comment>Turning this off leaves RabbitMQ retries running without a limit.</comment>
                 </field>
                 <field id="total_days_to_keep_messages" translate="label,comment" type="text" sortOrder="20"
                        showInDefault="1" showInWebsite="0" showInStore="0" canRestore="1">
-                    <label>Total of days to keep messages</label>
-                    <comment>
-                        After the total of days the messages will be deleted from the database table by a cron job.
-                    </comment>
+                    <label>Days to keep failed messages</label>
+                    <comment>Daily cleanup removes older messages. The default is 30 days.</comment>
                     <validate>required integer validate-greater-than-zero</validate>
                 </field>
             </group>
