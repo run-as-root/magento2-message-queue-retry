@@ -8,6 +8,7 @@ use Magento\Framework\MessageQueue\Envelope;
 use Magento\Framework\MessageQueue\QueueInterface;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use RunAsRoot\MessageQueueRetry\Exception\MessageCouldNotBeCreatedException;
 use RunAsRoot\MessageQueueRetry\Plugin\HandleQueueMessageRejectPlugin;
 use RunAsRoot\MessageQueueRetry\Service\IsMessageShouldBeSavedForRetryService;
 use RunAsRoot\MessageQueueRetry\Service\SaveFailedMessageService;
@@ -36,23 +37,43 @@ final class HandleQueueMessageRejectPluginTest extends TestCase
         );
     }
 
-    public function testItShouldSaveFailedMessageAndNotProceed(): void
+    /**
+     * @dataProvider failureReasons
+     */
+    public function testItShouldSaveFailedMessageAndNotProceed(string $testError): void
     {
-        $testError = 'test error';
+        $message = new Envelope('body');
 
         $this->isMessageShouldBeSavedForRetryServiceMock->expects($this->once())->method('execute')->willReturn(true);
-        $this->saveFailedMessageServiceMock->expects($this->once())->method('execute');
+        $this->saveFailedMessageServiceMock->expects($this->once())->method('execute')->with($message, $testError);
         $this->queueMock->expects($this->once())->method('acknowledge');
 
         $this->sut->aroundReject(
             $this->queueMock,
             $this->testProceedFn,
-            new Envelope('body'),
+            $message,
             false,
             $testError
         );
 
         self::assertFalse($this->isProceedCalled);
+    }
+
+    public static function failureReasons(): array
+    {
+        return [['test error'], [''], ['0']];
+    }
+
+    public function testItDoesNotAcknowledgeWhenSavingTheFailureThrows(): void
+    {
+        $this->isMessageShouldBeSavedForRetryServiceMock->method('execute')->willReturn(true);
+        $this->saveFailedMessageServiceMock->method('execute')
+            ->willThrowException(new MessageCouldNotBeCreatedException(__('Save failed')));
+        $this->queueMock->expects($this->never())->method('acknowledge');
+        $this->queueMock->expects($this->never())->method('reject');
+
+        $this->expectException(MessageCouldNotBeCreatedException::class);
+        $this->sut->aroundReject($this->queueMock, $this->queueMock->reject(...), new Envelope('body'), false, 'Error');
     }
 
     public function testItProceedIfMessageShouldNotBeSavedForRetry(): void
@@ -73,39 +94,47 @@ final class HandleQueueMessageRejectPluginTest extends TestCase
         self::assertTrue($this->isProceedCalled);
     }
 
-    public function testItProceedIfThereIsNoError(): void
+    public function testItProceedsWhenTheRejectionReasonIsOmitted(): void
     {
-        $testEmptyError = '';
-
         $this->saveFailedMessageServiceMock->expects($this->never())->method('execute');
         $this->isMessageShouldBeSavedForRetryServiceMock->expects($this->never())->method('execute');
 
         $this->sut->aroundReject(
             $this->queueMock,
             $this->testProceedFn,
-            new Envelope('body'),
-            false,
-            $testEmptyError
+            new Envelope('body')
         );
 
         self::assertTrue($this->isProceedCalled);
     }
 
+    public function testSkipMarkerDoesNotAcknowledgeAnUnmanagedMessage(): void
+    {
+        $message = new Envelope('body', ['topic_name' => 'other']);
+        $reason = 'MESSAGE_QUEUE_SKIP_RETRY';
+        $this->queueMock->expects($this->never())->method('acknowledge');
+        $this->saveFailedMessageServiceMock->expects($this->never())->method('execute');
+        $this->isMessageShouldBeSavedForRetryServiceMock->expects($this->once())
+            ->method('isRetryEnabledFor')->with($message)->willReturn(false);
+        $proceed = $this->createMock(QueueInterface::class);
+        $proceed->expects($this->once())->method('reject')->with($message, false, $reason);
+
+        $this->sut->aroundReject($this->queueMock, $proceed->reject(...), $message, false, $reason);
+    }
+
     /**
      * @dataProvider skipRetryDataProvider
      */
-    public function testItShouldSkipRetryWhenExceptionMessageContainsAnUniqueIdentifier(string $exceptionMessage): void
+    public function testItAcknowledgesAnExplicitSkipOnAManagedTopic(string $exceptionMessage): void
     {
+        $message = new Envelope('body', ['topic_name' => 'erp']);
         $this->saveFailedMessageServiceMock->expects($this->never())->method('execute');
         $this->isMessageShouldBeSavedForRetryServiceMock->expects($this->never())->method('execute');
+        $this->isMessageShouldBeSavedForRetryServiceMock->expects($this->once())
+            ->method('isRetryEnabledFor')->with($message)->willReturn(true);
+        $this->queueMock->expects($this->once())->method('acknowledge')->with($message);
 
-        $this->sut->aroundReject(
-            $this->queueMock,
-            $this->testProceedFn,
-            new Envelope('body'),
-            false,
-            $exceptionMessage
-        );
+        $this->sut->aroundReject($this->queueMock, $this->testProceedFn, $message, false, $exceptionMessage);
 
         self::assertFalse($this->isProceedCalled);
     }

@@ -29,19 +29,24 @@ class IsMessageShouldBeSavedForRetryService
             return false;
         }
 
-        $messageProperties = $message->getProperties();
-        $topicName = $messageProperties['topic_name'] ?? null;
+        $retryLimit = $this->getRetryLimit($message);
 
-        if (!$topicName) {
-            return false;
+        return $retryLimit !== null && $totalRetries >= $retryLimit;
+    }
+
+    public function isRetryEnabledFor(EnvelopeInterface $message): bool
+    {
+        return $this->messageQueueRetryConfig->isDelayQueueEnabled() && $this->getRetryLimit($message) !== null;
+    }
+
+    private function getRetryLimit(EnvelopeInterface $message): ?int
+    {
+        $topicName = $message->getProperties()['topic_name'] ?? null;
+
+        if (!is_string($topicName) || $topicName === '') {
+            return null;
         }
 
-        $retryLimit = $this->findQueueRetryLimitByTopicNameQuery->execute($topicName);
-
-        if ($retryLimit === null) {
-            return false;
-        }
-
-        return $totalRetries >= $retryLimit;
+        return $this->findQueueRetryLimitByTopicNameQuery->execute($topicName);
     }
 }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace RunAsRoot\MessageQueueRetry\Plugin;
 
-use JsonException;
 use Magento\Framework\MessageQueue\EnvelopeInterface;
 use Magento\Framework\MessageQueue\QueueInterface;
 use RunAsRoot\MessageQueueRetry\Exception\MessageCouldNotBeCreatedException;
@@ -21,7 +20,6 @@ class HandleQueueMessageRejectPlugin
 
     /**
      * @throws MessageCouldNotBeCreatedException
-     * @throws JsonException
      */
     public function aroundReject(
         QueueInterface $subject,
@@ -30,24 +28,25 @@ class HandleQueueMessageRejectPlugin
         bool $requeue = true,
         ?string $rejectionMessage = null
     ): void {
-        if (!$rejectionMessage) {
+        if ($rejectionMessage === null) {
             $proceed($envelope, $requeue, $rejectionMessage);
             return;
         }
 
-        if (str_contains($rejectionMessage, 'MESSAGE_QUEUE_SKIP_RETRY')) {
-            $subject->acknowledge($envelope);
-            return;
-        }
+        $skipRetry = str_contains($rejectionMessage, 'MESSAGE_QUEUE_SKIP_RETRY');
+        $shouldAcknowledge = $skipRetry
+            ? $this->isMessageShouldBeSavedForRetryService->isRetryEnabledFor($envelope)
+            : $this->isMessageShouldBeSavedForRetryService->execute($envelope);
 
-        $shouldBeSavedForRetry = $this->isMessageShouldBeSavedForRetryService->execute($envelope);
-
-        if (!$shouldBeSavedForRetry) {
+        if (!$shouldAcknowledge) {
             $proceed($envelope, $requeue, $rejectionMessage);
             return;
         }
 
-        $this->saveFailedMessageService->execute($envelope, $rejectionMessage);
+        if (!$skipRetry) {
+            $this->saveFailedMessageService->execute($envelope, $rejectionMessage);
+        }
+
         $subject->acknowledge($envelope);
     }
 }

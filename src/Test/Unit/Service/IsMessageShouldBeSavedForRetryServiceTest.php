@@ -96,4 +96,30 @@ final class IsMessageShouldBeSavedForRetryServiceTest extends TestCase
         $result = $this->sut->execute(new Envelope('', []));
         $this->assertFalse($result);
     }
+
+    /**
+     * @dataProvider retryTopics
+     */
+    public function testSkipEligibilityBeforeFirstRetry(
+        bool $enabled,
+        array $properties,
+        ?int $limit,
+        bool $expected
+    ): void {
+        $this->messageQueueRetryConfigMock->method('isDelayQueueEnabled')->willReturn($enabled);
+        $this->findQueueRetryLimitByTopicNameQueryMock->method('execute')->with('erp')->willReturn($limit);
+        $this->getMessageRetriesCountServiceMock->expects($this->never())->method('execute');
+
+        self::assertSame($expected, $this->sut->isRetryEnabledFor(new Envelope('body', $properties)));
+    }
+
+    public static function retryTopics(): array
+    {
+        return [
+            'disabled' => [false, ['topic_name' => 'erp'], 3, false],
+            'missing topic' => [true, [], null, false],
+            'no rule' => [true, ['topic_name' => 'erp'], null, false],
+            'configured' => [true, ['topic_name' => 'erp'], 3, true],
+        ];
+    }
 }
