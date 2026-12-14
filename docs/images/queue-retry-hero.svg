@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420"
+     fill="none" stroke="#100F0F" stroke-width="4" stroke-linejoin="round" role="img" aria-labelledby="title description">
+  <title id="title">Message Queue Retry by run_as_root</title>
+  <desc id="description">Three envelopes on a conveyor show a failed delivery, a timed delay and a successful retry. An arrow loops back to the start of the queue.</desc>
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      .signal { animation: send 4.8s linear infinite; }
+      .return { animation: route 4.8s linear infinite; }
+      .clock { animation: turn 6s linear infinite; }
+      .roller { animation: turn 9.6s linear infinite; }
+      .sent { animation: lift 4.8s ease-in-out infinite; }
+    }
+    @keyframes send { from { stroke-dashoffset: 30; } to { stroke-dashoffset: -310; } }
+    @keyframes route { to { stroke-dashoffset: -144; } }
+    @keyframes turn { to { transform: rotate(360deg); } }
+    @keyframes lift { 0%, 58%, 94%, 100% { transform: translateY(0); } 76% { transform: translateY(-12px); } }
+  </style>
+
+  <defs>
+    <path id="spark" fill="#FFFEFC" stroke="none" d="M0-23Q2-2 20 0Q2 2 0 23Q-2 2-20 0Q-2-2 0-23Z"/>
+    <path id="wire" d="M500 342H544Q562 342 562 360Q562 379 580 379H643Q661 379 661 361V347Q661 329 679 329H726"/>
+    <g id="envelope">
+      <rect x="6" y="6" width="128" height="91" rx="8" fill="#100F0F"/>
+      <rect width="128" height="91" rx="8" fill="currentColor"/>
+      <path d="M4 86L52 44M76 44L124 86" stroke-width="3.5"/>
+      <path d="M2 5L57 47Q64 53 71 47L126 5" stroke-width="4"/>
+      <path d="M10 5H118L106 14H22Z" fill="#FFFEFC" opacity=".28" stroke="none"/>
+      <path d="M13 78H35" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g id="wheel">
+      <circle r="26" fill="#100F0F"/>
+      <circle r="19" fill="#FFFEFC" stroke-width="3"/>
+      <g stroke-width="4" stroke-linecap="round">
+        <path d="M0-18V-7M15.6 9L6.1 3.5M-15.6 9L-6.1 3.5"/>
+        <circle r="5" fill="#EAEAEA" stroke-width="3"/>
+      </g>
+    </g>
+    <path id="loop" d="M1118 100C1056 14 829 13 773 102"/>
+    <g id="dial">
+      <circle r="43" cx="4" cy="5" fill="#100F0F"/>
+      <circle r="43" fill="#F2D746"/>
+      <circle r="34" fill="#FFFEFC" stroke-width="3"/>
+      <path d="M0-29V-24M29 0H24M0 29V24M-29 0H-24" stroke-linecap="round" stroke-width="3"/>
+      <path d="M0 0L-14-8" stroke-linecap="round" stroke-width="5"/>
+      <path class="clock" d="M0 0V-22" stroke-linecap="round" stroke-width="4"/>
+      <circle r="4" fill="#100F0F" stroke-width="2"/>
+    </g>
+  </defs>
+
+  <rect width="1280" height="420" fill="#5D63FF" stroke="none"/>
+
+  <!-- run_as_root wordmark and Oxanium Regular lettering, outlined for font-independent rendering. -->
+  <g transform="translate(66 39) scale(1.16)" stroke="none">
+    <path
+        d="M17.8991 33.6984C26.6799 33.6984 33.7982 26.5801 33.7982 17.7992C33.7982 9.01842 26.6799 1.90015 17.8991 1.90015C9.11827 1.90015 2 9.01842 2 17.7992C2 26.5801 9.11827 33.6984 17.8991 33.6984Z"
+        stroke="#FFFEFC" stroke-width="2.40733" stroke-miterlimit="10"/>
+    <path d="M17.898 42.1V20.6168L10.6309 13.3611" stroke="#FFFEFC" stroke-width="2.40733" stroke-miterlimit="10"/>
+    <path d="M17.8984 21.2256L23.5791 9.52515" stroke="#FFFEFC" stroke-width="2.40733" stroke-miterlimit="10"/>
+    <path d="M17.8992 26.6433L23.571 21.8041" stroke="#FFFEFC" stroke-width="2.40733" stroke-miterlimit="10"/>
+    <path
+        d="M58.3634 18.1219V12.9049H61.4936V5.39254H47.9295V20H50.0163V12.9049H56.2766V20H61.7022V18.1219H58.3634ZM50.0163 7.27064H59.4068V11.0268H50.0163V7.27064ZM77.3588 5.39254H75.272V17.9132H66.2989V5.39254H64.2121V20H77.3588V5.39254ZM91.7478 5.39254V18.1219H90.9131L84.4649 5.39254H80.2705V20H82.3573V7.27064H83.192L89.6402 20H93.8346V5.39254H91.7478ZM114.238 20H116.534L110.127 5.39254H106.643L100.299 20H102.49L104.493 15.4091H112.214L114.238 20ZM105.307 13.531L108.02 7.27064H108.646L111.4 13.531H105.307ZM129.897 7.27064V5.39254H118.628V13.218H128.019V18.1219H118.419V20H130.105V11.3399H120.715V7.27064H129.897ZM58.3634 39.1219V33.9049H61.4936V26.3925H47.9295V41H50.0163V33.9049H56.2766V41H61.7022V39.1219H58.3634ZM50.0163 28.2706H59.4068V32.0268H50.0163V28.2706ZM71.0985 41.2087C75.4598 41.2087 78.6109 37.849 78.6109 33.6963C78.6109 29.5436 75.4598 26.1839 71.0985 26.1839C66.7371 26.1839 63.5861 29.5436 63.5861 33.6963C63.5861 37.849 66.7371 41.2087 71.0985 41.2087ZM71.0985 39.2262C67.9474 39.2262 65.7772 36.8473 65.7772 33.6963C65.7772 30.5452 67.9474 28.1663 71.0985 28.1663C74.2495 28.1663 76.4198 30.5452 76.4198 33.6963C76.4198 36.8473 74.2495 39.2262 71.0985 39.2262ZM87.7886 41.2087C92.15 41.2087 95.301 37.849 95.301 33.6963C95.301 29.5436 92.15 26.1839 87.7886 26.1839C83.4273 26.1839 80.2762 29.5436 80.2762 33.6963C80.2762 37.849 83.4273 41.2087 87.7886 41.2087ZM87.7886 39.2262C84.6376 39.2262 82.4673 36.8473 82.4673 33.6963C82.4673 30.5452 84.6376 28.1663 87.7886 28.1663C90.9397 28.1663 93.1099 30.5452 93.1099 33.6963C93.1099 36.8473 90.9397 39.2262 87.7886 39.2262ZM108.86 26.3925H95.5048V28.2706H101.139V41H103.226V28.2706H108.86V26.3925Z"
+        fill="#FFFEFC"/>
+  </g>
+  <g stroke="none" fill="#FFFEFC">
+    <!-- Message -->
+    <g transform="translate(60 174) scale(.094)">
+      <path d="M174 0L90 0L90-690L201-690L432-200L662-690L773-690L773 0L689 0L689-564L471-100L392-100L174-564L174 0Z"/>
+      <path d="M935-150L935-150L935-370Q935-520 1085-520L1085-520L1215-520Q1365-520 1365-370L1365-370L1365-229L1015-229L1015-140Q1015-70 1085-70L1085-70L1345-70L1345-30L1305 0L1085 0Q935 0 935-150ZM1015-380L1015-294L1285-294L1285-380Q1285-450 1215-450L1215-450L1085-450Q1015-450 1015-380L1015-380Z"/>
+      <path d="M1537 0L1497-30L1497-70L1728-70Q1797-70 1797-140L1797-140Q1797-211 1742-220L1742-220L1623-240Q1497-261 1497-377L1497-377Q1497-520 1647-520L1647-520L1814-520L1854-490L1854-450L1646-450Q1576-450 1576-380L1576-380Q1576-317 1635-307L1635-307L1754-287Q1878-267 1878-144L1878-144Q1878 0 1726 0L1726 0L1537 0Z"/>
+      <path d="M2037 0L1997-30L1997-70L2228-70Q2297-70 2297-140L2297-140Q2297-211 2242-220L2242-220L2123-240Q1997-261 1997-377L1997-377Q1997-520 2147-520L2147-520L2314-520L2354-490L2354-450L2146-450Q2076-450 2076-380L2076-380Q2076-317 2135-307L2135-307L2254-287Q2378-267 2378-144L2378-144Q2378 0 2226 0L2226 0L2037 0Z"/>
+      <path d="M2903 0L2640 0Q2489 0 2489-151Q2489-302 2640-302L2640-302L2823-302L2823-380Q2823-450 2753-450L2753-450L2539-450L2539-490L2579-520L2753-520Q2903-520 2903-370L2903-370L2903 0ZM2569-167L2569-140Q2569-70 2639-70L2639-70L2823-70L2823-237L2639-237Q2569-237 2569-167L2569-167Z"/>
+      <path d="M3051-150L3051-150L3051-370Q3051-520 3201-520L3201-520L3481-520L3481 50Q3481 200 3331 200L3331 200L3131 200L3091 170L3091 130L3331 130Q3401 130 3401 60L3401 60L3401 0L3201 0Q3051 0 3051-150ZM3131-380L3131-140Q3131-70 3201-70L3201-70L3401-70L3401-450L3201-450Q3131-450 3131-380L3131-380Z"/>
+      <path d="M3633-150L3633-150L3633-370Q3633-520 3783-520L3783-520L3913-520Q4063-520 4063-370L4063-370L4063-229L3713-229L3713-140Q3713-70 3783-70L3783-70L4043-70L4043-30L4003 0L3783 0Q3633 0 3633-150ZM3713-380L3713-294L3983-294L3983-380Q3983-450 3913-450L3913-450L3783-450Q3713-450 3713-380L3713-380Z"/>
+    </g>
+    <!-- Queue Retry -->
+    <g transform="translate(60 268) scale(.094)">
+      <path d="M80-153L80-153L80-537Q80-690 233-690L233-690L467-690Q620-690 620-537L620-537L620-152Q620-13 489-3L489-3L557 130L546 150L475 150L399 0L233 0Q80 0 80-153ZM164-546L164-144Q164-76 232-76L232-76L468-76Q536-76 536-144L536-144L536-546Q536-614 468-614L468-614L232-614Q164-614 164-546L164-546Z"/>
+      <path d="M776-150L776-150L776-520L856-520L856-140Q856-70 926-70L926-70L1126-70L1126-520L1206-520L1206 0L926 0Q776 0 776-150Z"/>
+      <path d="M1358-150L1358-150L1358-370Q1358-520 1508-520L1508-520L1638-520Q1788-520 1788-370L1788-370L1788-229L1438-229L1438-140Q1438-70 1508-70L1508-70L1768-70L1768-30L1728 0L1508 0Q1358 0 1358-150ZM1438-380L1438-294L1708-294L1708-380Q1708-450 1638-450L1638-450L1508-450Q1438-450 1438-380L1438-380Z"/>
+      <path d="M1936-150L1936-150L1936-520L2016-520L2016-140Q2016-70 2086-70L2086-70L2286-70L2286-520L2366-520L2366 0L2086 0Q1936 0 1936-150Z"/>
+      <path d="M2518-150L2518-150L2518-370Q2518-520 2668-520L2668-520L2798-520Q2948-520 2948-370L2948-370L2948-229L2598-229L2598-140Q2598-70 2668-70L2668-70L2928-70L2928-30L2888 0L2668 0Q2518 0 2518-150ZM2598-380L2598-294L2868-294L2868-380Q2868-450 2798-450L2798-450L2668-450Q2598-450 2598-380L2598-380Z"/>
+      <path d="M3434 0L3350 0L3350-690L3677-690Q3830-690 3830-537L3830-537L3830-427Q3830-297 3719-279L3719-279L3850-20L3839 0L3768 0L3629-274L3434-274L3434 0ZM3434-614L3434-350L3678-350Q3746-350 3746-418L3746-418L3746-546Q3746-614 3678-614L3678-614L3434-614Z"/>
+      <path d="M3972-150L3972-150L3972-370Q3972-520 4122-520L4122-520L4252-520Q4402-520 4402-370L4402-370L4402-229L4052-229L4052-140Q4052-70 4122-70L4122-70L4382-70L4382-30L4342 0L4122 0Q3972 0 3972-150ZM4052-380L4052-294L4322-294L4322-380Q4322-450 4252-450L4252-450L4122-450Q4052-450 4052-380L4052-380Z"/>
+      <path d="M4550-150L4550-150L4550-690L4630-690L4630-520L4820-520L4820-450L4630-450L4630-140Q4630-70 4700-70L4700-70L4830-70L4830-30L4790 0L4700 0Q4550 0 4550-150Z"/>
+      <path d="M5022 0L4942 0L4942-460Q4977-520 5072-520L5072-520L5172-520L5212-490L5212-450L5083-450Q5041-450 5022-427L5022-427L5022 0Z"/>
+      <path d="M5433 0L5258-506L5267-520L5336-520L5488-70L5508-70L5660-520L5729-520L5738-506L5494 200L5425 200L5416 186L5483 0L5433 0Z"/>
+    </g>
+  </g>
+
+  <use href="#spark" transform="translate(536 95) scale(.95)"/>
+  <use href="#spark" transform="translate(564 118) scale(.44)"/>
+  <use href="#spark" transform="translate(651 194) scale(.64)"/>
+  <use href="#spark" transform="translate(1206 69) scale(.8)"/>
+  <use href="#spark" transform="translate(1228 91) scale(.35)"/>
+  <use href="#spark" transform="translate(1240 285) scale(.6)"/>
+  <use href="#spark" transform="translate(1051 368) scale(.56)"/>
+
+  <!-- Per-topic retry limit -->
+  <use href="#wire" stroke-width="9"/>
+  <use href="#wire" class="signal" stroke="#F2D746" stroke-width="4" stroke-dasharray="30 310"
+       stroke-dashoffset="30" stroke-linecap="round"/>
+  <g transform="translate(66 310)">
+    <rect x="7" y="7" width="429" height="62" rx="12" fill="#100F0F"/>
+    <rect width="429" height="62" rx="12" fill="#FFFEFC"/>
+    <path d="M361 0H417A12 12 0 0 1 429 12V50A12 12 0 0 1 417 62H361Z" fill="#5EE1B2"/>
+    <g stroke-linecap="round">
+      <path d="M30 20L19 31L30 42M52 20L63 31L52 42M45 15L37 47"/>
+      <path d="M383 31L409 31M398 19L410 31L398 43"/>
+    </g>
+    <text x="84" y="41" font-family="'Liberation Mono', 'Courier New', monospace" font-size="29" font-weight="bold"
+          textLength="250" lengthAdjust="spacingAndGlyphs" stroke="none" fill="#100F0F">retryLimit="3"</text>
+  </g>
+
+  <!-- Return path and delay timer -->
+  <g stroke-linecap="round">
+    <g transform="translate(5 6)">
+      <use href="#loop" stroke-width="33"/>
+      <path d="M732 84L807 120L743 153Z" fill="#100F0F"/>
+    </g>
+    <use href="#loop" stroke-width="34"/>
+    <use href="#loop" stroke-width="26" stroke="#FFFEFC"/>
+    <path d="M732 84L807 120L743 153Z" fill="#FFFEFC"/>
+    <path d="M764 99L783 108" stroke="#FFFEFC" stroke-width="8"/>
+    <use href="#loop" class="return" stroke="#100F0F" stroke-width="4" stroke-dasharray="9 15"/>
+    <use href="#dial" transform="translate(949 65)"/>
+  </g>
+
+  <path d="M717 384L991 355M776 395L941 378M1110 343L1182 335" stroke="#FFFEFC" opacity=".5" stroke-width="2"/>
+  <g transform="translate(696 282) skewY(-6)">
+    <!-- Conveyor -->
+    <rect x="9" y="10" width="490" height="92" rx="46" fill="#100F0F"/>
+    <rect width="490" height="92" rx="46" fill="#FFFEFC"/>
+    <rect x="12" y="12" width="466" height="68" rx="34" fill="#EAEAEA" stroke-width="3"/>
+    <g transform="translate(47 46)"><use class="roller" href="#wheel"/></g>
+    <g transform="translate(113 46)"><use class="roller" href="#wheel"/></g>
+    <g transform="translate(179 46)"><use class="roller" href="#wheel"/></g>
+    <g transform="translate(245 46)"><use class="roller" href="#wheel"/></g>
+    <g transform="translate(311 46)"><use class="roller" href="#wheel"/></g>
+    <g transform="translate(377 46)"><use class="roller" href="#wheel"/></g>
+    <g transform="translate(443 46)"><use class="roller" href="#wheel"/></g>
+
+    <!-- Rejected, delayed, delivered -->
+    <g transform="translate(28 -98)">
+      <use href="#envelope" color="#FA897A"/>
+      <g transform="translate(109 67)">
+        <circle r="25" fill="#FFFEFC"/>
+        <path d="M-9-9L9 9M-9 9L9-9" stroke-width="6" stroke-linecap="round"/>
+      </g>
+    </g>
+    <g transform="translate(179 -98)">
+      <use href="#envelope" color="#F2D746"/>
+      <g transform="translate(109 67)">
+        <circle r="25" fill="#FFFEFC"/>
+        <path d="M-6-9V9M6-9V9" stroke-width="6" stroke-linecap="round"/>
+      </g>
+    </g>
+    <g transform="translate(330 -98)">
+      <g class="sent">
+        <use href="#envelope" color="#5EE1B2"/>
+        <g transform="translate(109 67)">
+          <circle r="25" fill="#FFFEFC"/>
+          <path d="M-11 0L-3 8L12-9" stroke-width="6" stroke-linecap="round"/>
+        </g>
+        <path d="M137 2L152-10M143 17L164 12M143 32L160 35" stroke="#FFFEFC" stroke-linecap="round"/>
+      </g>
+    </g>
+  </g>
+</svg>
