@@ -18,12 +18,14 @@ final class QueueErrorMessageToRawResponseMapperTest extends TestCase
         $this->sut = new QueueErrorMessageToRawResponseMapper(new MessageBodyDownloadFileNameBuilder());
     }
 
-    public function testMap(): void
+    /**
+     * @dataProvider messageBodies
+     */
+    public function testMap(string $messageBody): void
     {
         $messageMock = $this->createMock(QueueErrorMessage::class);
         $rawResponseMock = $this->createMock(RawResponse::class);
 
-        $messageBody = '{"test": "test"}';
         $contentLength = strlen($messageBody);
         $messageMock->expects($this->once())->method('getMessageBody')->willReturn($messageBody);
         $messageMock->expects($this->once())->method('getTopicName')->willReturn('sample_topic');
@@ -43,6 +45,11 @@ final class QueueErrorMessageToRawResponseMapperTest extends TestCase
         $result = $this->sut->map($messageMock, $rawResponseMock);
 
         $this->assertEquals($rawResponseMock, $result);
+    }
+
+    public static function messageBodies(): array
+    {
+        return [['{"test": "test"}'], ['0']];
     }
 
     public function testItShouldThrowAnExceptionWhenMessageBodyIsEmpty(): void

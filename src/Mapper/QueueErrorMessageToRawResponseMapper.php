@@ -23,7 +23,7 @@ class QueueErrorMessageToRawResponseMapper
     {
         $messageBody = $message->getMessageBody();
 
-        if (!$messageBody) {
+        if ($messageBody === '') {
             throw new EmptyQueueMessageBodyException(__('Message body is empty'));
         }
 
