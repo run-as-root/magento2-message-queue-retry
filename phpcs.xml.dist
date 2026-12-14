@@ -1,0 +1,5 @@
+<?xml version="1.0"?>
+<ruleset name="RunAsRoot_MessageQueueRetry">
+    <file>src</file>
+    <rule ref="phpcs-ruleset.xml"/>
+</ruleset>
