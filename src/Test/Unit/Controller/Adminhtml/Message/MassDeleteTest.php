@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RunAsRoot\MessageQueueRetry\Test\Unit\Controller\Adminhtml\Message;
 
 use Magento\Backend\App\Action\Context;
+use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\Controller\Result\Redirect;
 use Magento\Framework\Controller\Result\RedirectFactory;
 use Magento\Framework\Message\ManagerInterface as MessageManagerInterface;
@@ -73,8 +74,9 @@ final class MassDeleteTest extends TestCase
         $this->assertEquals($redirectMock, $result);
     }
 
-    public function testAdminResourceValue(): void
+    public function testActionRequiresPostAndItsOwnAdminResource(): void
     {
+        self::assertInstanceOf(HttpPostActionInterface::class, $this->sut);
         $this->assertEquals('RunAsRoot_MessageQueueRetry::mass_delete', MassDelete::ADMIN_RESOURCE);
     }
 }
