@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace RunAsRoot\MessageQueueRetry\Service;
 
+use RunAsRoot\MessageQueueRetry\Exception\EmptyQueueMessageBodyException;
 use RunAsRoot\MessageQueueRetry\Exception\InvalidPublisherConfigurationException;
 use RunAsRoot\MessageQueueRetry\Exception\InvalidQueueConnectionTypeException;
 use RunAsRoot\MessageQueueRetry\Exception\MessageCouldNotBeDeletedException;
@@ -21,6 +22,7 @@ class PublishMessageToQueueService
     }
 
     /**
+     * @throws EmptyQueueMessageBodyException
      * @throws MessageCouldNotBeDeletedException
      * @throws MessageNotFoundException
      * @throws InvalidQueueConnectionTypeException
@@ -28,20 +30,24 @@ class PublishMessageToQueueService
      */
     public function executeById(int $messageId): void
     {
-        $message = $this->messageRepository->findById($messageId);
-        $this->publisher->publish($message->getTopicName(), $message->getMessageBody());
-        $this->messageRepository->delete($message);
+        $this->executeByMessage($this->messageRepository->findById($messageId));
     }
 
     /**
+     * @throws EmptyQueueMessageBodyException
      * @throws MessageCouldNotBeDeletedException
-     * @throws MessageNotFoundException
      * @throws InvalidQueueConnectionTypeException
      * @throws InvalidPublisherConfigurationException
      */
     public function executeByMessage(QueueErrorMessage $message): void
     {
-        $this->publisher->publish($message->getTopicName(), $message->getMessageBody());
+        $body = $message->getMessageBody();
+
+        if ($body === '') {
+            throw new EmptyQueueMessageBodyException(__('Message body is empty'));
+        }
+
+        $this->publisher->publish($message->getTopicName(), $body);
         $this->messageRepository->delete($message);
     }
 }

@@ -4,6 +4,8 @@ namespace RunAsRoot\MessageQueueRetry\Test\Unit\Service;
 
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use RunAsRoot\MessageQueueRetry\Exception\EmptyQueueMessageBodyException;
+use RunAsRoot\MessageQueueRetry\Exception\InvalidPublisherConfigurationException;
 use RunAsRoot\MessageQueueRetry\Model\QueueErrorMessage;
 use RunAsRoot\MessageQueueRetry\Queue\Publisher;
 use RunAsRoot\MessageQueueRetry\Repository\QueueErrorMessageRepository;
@@ -49,5 +51,30 @@ final class PublishMessageToQueueServiceTest extends TestCase
         $this->messageRepositoryMock->expects($this->once())->method('delete')->with($messageMock);
 
         $this->sut->executeByMessage($messageMock);
+    }
+
+    public function testEmptyMessagesAreNeitherPublishedNorDeleted(): void
+    {
+        $message = $this->createMock(QueueErrorMessage::class);
+        $message->method('getMessageBody')->willReturn('');
+        $this->messageRepositoryMock->method('findById')->with(1)->willReturn($message);
+        $this->publisherMock->expects($this->never())->method('publish');
+        $this->messageRepositoryMock->expects($this->never())->method('delete');
+
+        $this->expectException(EmptyQueueMessageBodyException::class);
+        $this->sut->executeById(1);
+    }
+
+    public function testFailedPublishKeepsTheSavedMessage(): void
+    {
+        $message = $this->createMock(QueueErrorMessage::class);
+        $message->method('getTopicName')->willReturn('erp');
+        $message->method('getMessageBody')->willReturn('0');
+        $this->publisherMock->expects($this->once())->method('publish')->with('erp', '0')
+            ->willThrowException(new InvalidPublisherConfigurationException(__('Missing publisher')));
+        $this->messageRepositoryMock->expects($this->never())->method('delete');
+
+        $this->expectException(InvalidPublisherConfigurationException::class);
+        $this->sut->executeByMessage($message);
     }
 }

@@ -48,4 +48,15 @@ final class MessageTest extends TestCase
         $this->assertEquals('resource', $this->sut->getResourceId());
         $this->assertEquals(1, $this->sut->getTotalRetries());
     }
+
+    public function testDatabaseValuesMatchTheInterfaceTypes(): void
+    {
+        $this->sut->setData('total_retries', '3');
+        self::assertSame(3, $this->sut->getTotalRetries());
+
+        $this->sut->setData(['message_body' => null, 'failure_description' => null, 'total_retries' => null]);
+        self::assertSame('', $this->sut->getMessageBody());
+        self::assertSame('', $this->sut->getFailureDescription());
+        self::assertSame(0, $this->sut->getTotalRetries());
+    }
 }
